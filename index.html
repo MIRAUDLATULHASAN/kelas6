@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kuis PJOK Kelas 6</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        /* Custom scrollbar agar rapi saat di-embed di Google Sites */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .option-card {
+            transition: all 0.2s ease;
+        }
+        .option-card:hover {
+            transform: translateY(-1px);
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-emerald-200 selection:text-emerald-900">
+
+    <!-- Container Utama -->
+    <div class="max-w-3xl mx-auto px-4 py-6 sm:py-8">
+        
+        <!-- Header Kuis -->
+        <div class="bg-gradient-to-r from-emerald-600 to-teal-600 rounded-2xl p-6 sm:p-8 text-white shadow-lg mb-6 relative overflow-hidden">
+            <div class="relative z-10">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="bg-white/20 backdrop-blur-sm text-xs font-semibold px-3 py-1 rounded-full uppercase tracking-wider">
+                        Evaluasi Pembelajaran
+                    </span>
+                    <button onclick="toggleTeacherGuide()" class="bg-white/20 hover:bg-white/30 text-xs font-medium px-3 py-1 rounded-full transition flex items-center gap-1 cursor-pointer">
+                        <span>⚙️ Panduan Guru (Excel)</span>
+                    </button>
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Kuis PJOK Kelas 6</h1>
+                <p class="text-emerald-50 text-sm sm:text-base mt-1">
+                    40 Soal Pilihan Ganda • Total Nilai Maksimal: 100 Poin (2,5 Poin / Soal)
+                </p>
+            </div>
+            <!-- Dekorasi lingkaran -->
+            <div class="absolute -right-10 -bottom-10 w-40 h-40 bg-white/10 rounded-full blur-xl"></div>
+        </div>
+
+        <!-- Modal / Panel Panduan Guru untuk Koneksi Excel (Google Sheets) -->
+        <div id="teacher-guide" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-5 mb-6 shadow-sm">
+            <div class="flex justify-between items-start mb-3">
+                <h3 class="font-bold text-amber-900 text-lg flex items-center gap-2">
+                    📊 Cara Mengumpulkan Nilai Siswa ke Excel Otomatis
+                </h3>
+                <button onclick="toggleTeacherGuide()" class="text-amber-700 hover:text-amber-900 font-bold text-sm px-2 py-1">✕ Tutup</button>
+            </div>
+            <div class="text-sm text-amber-800 space-y-2 leading-relaxed">
+                <p>Agar nilai seluruh siswa otomatis terkumpul dalam <strong>satu file Excel/Spreadsheet</strong> saat kuis dipasang di Google Sites, ikuti 4 langkah mudah ini:</p>
+                <ol class="list-decimal ml-5 space-y-1.5">
+                    <li>Buka <strong>Google Drive</strong> Anda, buat <strong>Google Spreadsheet</strong> baru. Beri nama kolom baris ke-1: <code>Waktu</code>, <code>Nama</code>, <code>Kelas</code>, <code>Benar</code>, <code>Salah</code>, <code>Nilai</code>.</li>
+                    <li>Klik menu <strong>Ekstensi (Extensions) &gt; Apps Script</strong>. Hapus kode yang ada, lalu tempel kode di bawah ini:
+                        <div class="relative mt-1">
+                            <pre id="apps-script-code" class="bg-slate-900 text-emerald-300 p-3 rounded-xl text-xs overflow-x-auto">function doPost(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var data = JSON.parse(e.postData.contents);
+  sheet.appendRow([new Date(), data.nama, data.kelas, data.benar, data.salah, data.nilai]);
+  return ContentService.createTextOutput(JSON.stringify({"status": "success"})).setMimeType(ContentService.MimeType.JSON);
+}</pre>
+                            <button onclick="copyAppsScript()" class="absolute top-2 right-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs px-2.5 py-1 rounded-lg shadow">Salin Kode Script</button>
+                        </div>
+                    </li>
+                    <li>Klik <strong>Terapkan (Deploy) &gt; Deployment baru</strong>. Pilih jenis: <strong>Aplikasi web (Web app)</strong>. Pada bagian <em>"Yang memiliki akses"</em> pilih <strong>Siapa saja (Anyone)</strong>, lalu klik Terapkan &amp; Salin <strong>URL Aplikasi Web</strong>.</li>
+                    <li>Buka kode HTML kuis ini, cari baris <code>const GOOGLE_SCRIPT_URL = "";</code> dan tempel URL tersebut di dalam tanda kutip. File Spreadsheet bisa Anda unduh sebagai <strong>.xlsx (Excel)</strong> kapan saja!</li>
+                </ol>
+            </div>
+        </div>
+
+        <!-- Notifikasi Custom (Pengganti alert) -->
+        <div id="toast-box" class="fixed bottom-5 right-5 z-50 transform transition-all duration-300 translate-y-20 opacity-0 pointer-events-none">
+            <div id="toast-content" class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl text-sm font-medium flex items-center gap-2">
+                <span id="toast-icon">ℹ️</span>
+                <span id="toast-message">Pesan notifikasi</span>
+            </div>
+        </div>
+
+        <!-- HALAMAN 1: IDENTITAS SISWA -->
+        <div id="start-screen" class="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200">
+            <h2 class="text-xl font-bold text-slate-800 mb-1">Data Identitas Siswa</h2>
+            <p class="text-sm text-slate-500 mb-6">Silakan lengkapi data diri sebelum memulai mengerjakan soal.</p>
+            
+            <form id="identity-form" onsubmit="startQuiz(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">Nama Lengkap Siswa <span class="text-rose-500">*</span></label>
+                    <input type="text" id="student-name" required placeholder="Contoh: Ahmad Budi Santoso" 
+                        class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">Kelas <span class="text-rose-500">*</span></label>
+                    <select id="student-class" required class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none bg-white transition">
+                        <option value="">-- Pilih Kelas --</option>
+                        <option value="6">Kelas 6</option>
+                        <option value="6A">Kelas 6A</option>
+                        <option value="6B">Kelas 6B</option>
+                        <option value="6C">Kelas 6C</option>
+                        <option value="6D">Kelas 6D</option>
+                    </select>
+                </div>
+
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs text-slate-600 space-y-1 mt-4">
+                    <p class="font-semibold text-slate-700">Petunjuk Pengerjaan:</p>
+                    <ul class="list-disc ml-4 space-y-1">
+                        <li>Jumlah soal sebanyak <strong>40 butir</strong> pilihan ganda.</li>
+                        <li>Setiap jawaban benar bernilai <strong>2,5 poin</strong> (Total skor maksimal <strong>100</strong>).</li>
+                        <li>Pastikan seluruh soal telah terjawab sebelum menekan tombol <strong>Kirim Jawaban</strong>.</li>
+                    </ul>
+                </div>
+
+                <button type="submit" class="w-full mt-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 px-6 rounded-xl shadow-md hover:shadow-lg transition duration-200 flex items-center justify-center gap-2 cursor-pointer">
+                    <span>Mulai Mengerjakan Kuis</span>
+                    <span>→</span>
+                </button>
+            </form>
+        </div>
+
+        <!-- HALAMAN 2: AREA SOAL KUIS -->
+        <div id="quiz-screen" class="hidden space-y-6">
+            <!-- Bar Info & Progress Sticky -->
+            <div class="sticky top-2 z-30 bg-white/95 backdrop-blur-md p-4 rounded-2xl shadow-md border border-slate-200">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <div class="text-sm">
+                        <span class="font-bold text-slate-800" id="display-name">Siswa</span>
+                        <span class="text-slate-400 mx-1">•</span>
+                        <span class="text-emerald-700 font-semibold" id="display-class">Kelas</span>
+                    </div>
+                    <div class="text-xs font-bold bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full">
+                        Terjawab: <span id="answered-count">0</span> / 40
+                    </div>
+                </div>
+                <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+                    <div id="progress-bar" class="bg-emerald-600 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Daftar Soal akan dirender di sini oleh JavaScript -->
+            <div id="questions-container" class="space-y-5"></div>
+
+            <!-- Tombol Submit -->
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 text-center">
+                <p id="unanswered-warning" class="hidden text-rose-600 text-sm font-medium mb-3">
+                    ⚠️ Masih ada soal yang belum dijawab. Silakan periksa kembali nomor yang ditandai!
+                </p>
+                <button id="submit-quiz-btn" onclick="confirmSubmitQuiz()" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 px-10 rounded-xl shadow-md hover:shadow-lg transition cursor-pointer">
+                    Selesai &amp; Kirim Jawaban
+                </button>
+            </div>
+        </div>
+
+        <!-- Modal Konfirmasi Submit -->
+        <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+                <h3 class="text-lg font-bold text-slate-800 mb-2">Kirim Jawaban Sekarang?</h3>
+                <p id="confirm-modal-text" class="text-sm text-slate-600 mb-6">
+                    Pastikan semua jawaban sudah benar. Setelah dikirim, jawaban tidak dapat diubah kembali.
+                </p>
+                <div class="flex justify-end gap-3">
+                    <button onclick="closeConfirmModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition cursor-pointer">
+                        Periksa Lagi
+                    </button>
+                    <button onclick="processQuizResult()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow transition cursor-pointer">
+                        Ya, Kirim Nilai
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- HALAMAN 3: HASIL & NILAI SISWA -->
+        <div id="result-screen" class="hidden space-y-6">
+            <div class="bg-white rounded-2xl p-6 sm:p-8 shadow-md border border-slate-200 text-center">
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 text-3xl mb-4">
+                    🏆
+                </div>
+                <h2 class="text-2xl font-extrabold text-slate-800">Kuis Selesai Dikerjakan!</h2>
+                <p class="text-slate-500 text-sm mt-1" id="result-student-info">Nama Siswa • Kelas • Absen</p>
+
+                <!-- Status Pengiriman ke Google Sheets / Excel -->
+                <div id="sync-status-box" class="mt-4 inline-block px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700">
+                    Menyiapkan laporan nilai...
+                </div>
+
+                <!-- Kotak Skor Utama -->
+                <div class="my-6 p-6 bg-gradient-to-br from-emerald-50 to-teal-50 rounded-2xl border border-emerald-200 max-w-sm mx-auto">
+                    <div class="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-1">Total Nilai Akhir</div>
+                    <div class="text-5xl font-black text-emerald-600" id="final-score">0</div>
+                    <div class="text-xs text-slate-500 mt-2">Skala Nilai 0 - 100</div>
+                </div>
+
+                <!-- Rincian Benar / Salah -->
+                <div class="grid grid-cols-2 gap-4 max-w-sm mx-auto mb-6">
+                    <div class="bg-emerald-50/70 border border-emerald-100 p-3 rounded-xl">
+                        <div class="text-xs text-slate-500">Jawaban Benar</div>
+                        <div class="text-xl font-bold text-emerald-700" id="correct-count">0</div>
+                    </div>
+                    <div class="bg-rose-50/70 border border-rose-100 p-3 rounded-xl">
+                        <div class="text-xs text-slate-500">Jawaban Salah</div>
+                        <div class="text-xl font-bold text-rose-600" id="wrong-count">0</div>
+                    </div>
+                </div>
+
+                <!-- Tombol Ekspor CSV (Excel) & Salin Hasil -->
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-4 border-t border-slate-100">
+                    <button onclick="downloadExcelCSV()" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-5 rounded-xl text-sm shadow transition flex items-center justify-center gap-2 cursor-pointer">
+                        <span>📥 Unduh File Excel (.CSV)</span>
+                    </button>
+                    <button onclick="copyResultText()" class="w-full sm:w-auto bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2.5 px-5 rounded-xl text-sm shadow transition flex items-center justify-center gap-2 cursor-pointer">
+                        <span>📋 Salin Laporan Nilai</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Pembahasan / Review Jawaban -->
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                <h3 class="text-lg font-bold text-slate-800 mb-4">Pembahasan Jawaban</h3>
+                <div id="review-container" class="space-y-4"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * KONFIGURASI GOOGLE SHEETS (EXCEL ONLINE)
+         * Tempel URL Web App dari Google Apps Script Anda di dalam tanda kutip di bawah
+         * agar nilai seluruh siswa otomatis terkumpul ke dalam 1 file Spreadsheet/Excel.
+         * ============================================================================
+         */
+        const GOOGLE_SCRIPT_URL = ""; 
+
+        /**
+         * ============================================================================
+         * BANK SOAL & KUNCI JAWABAN (40 SOAL x 2.5 POIN = 100 POIN)
+         * Indeks jawaban benar: 0 = A, 1 = B, 2 = C, 3 = D
+         * Anda dapat mengubah indeks 'answer' jika ingin menyesuaikan kunci jawaban.
+         * ============================================================================
+         */
+        const quizData = [
+            {
+                q: "Dalam sepak bola agar bisa mengoper bola ke teman dengan arah yang tepat, adalah dengan menggunakan teknik …",
+                options: [
+                    "Menendang dengan kaki bagian dalam",
+                    "Menendang dengan kaki bagian luar",
+                    "Menendang dengan punggung kaki",
+                    "Menendang dengan tumit"
+                ],
+                answer: 0
+            },
+            {
+                q: "Data di bawah ini adalah teknik lemparan ke dalam:<br>1. Bola dipegang dengan dua tangan di atas kepala<br>2. Badan agak ditekuk ke belakang<br>3. Bola dilepas di atas kepala<br>4. Kaki tidak boleh diangkat<br>5. Saat melempar, kaki tidak boleh menginjak garis lapangan<br><br>Urutan teknik lemparan ke dalam yang benar pada permainan sepak bola adalah ….",
+                options: [
+                    "2 – 1 – 3 – 4 – 5",
+                    "1 – 2 – 4 – 3 – 5",
+                    "1 – 3 – 2 – 4 – 5",
+                    "1 – 2 – 3 – 4 – 5"
+                ],
+                answer: 3
+            },
+            {
+                q: "Awalan, kaki lurus dengan bola, kaki tumpu diletakkan di samping bola dengan jari-jari menghadap ke depan dan lutut sedikit ditekuk, teknik ini merupakan awalan menendang bola dengan . . . .",
+                options: [
+                    "kaki bagian luar",
+                    "kaki bagian dalam",
+                    "punggung kaki",
+                    "tumit"
+                ],
+                answer: 2
+            },
+            {
+                q: "Manchester akan melakukan pertandingan melawan Chelsea dalam lanjutan Liga Inggris dengan menerapkan pola (formasi) penyerangan, menggunakan formasi berapakah yang tepat …….",
+                options: [
+                    "4 – 4 – 2",
+                    "5 – 3 – 2",
+                    "4 – 2 – 3 – 1",
+                    "3 – 4 – 3"
+                ],
+                answer: 3
+            },
+            {
+                q: "Posisi telapak kaki yang benar saat menahan bola dengan telapak kaki adalah ...",
+                options: [
+                    "menghadap arah datang bola",
+                    "membelakangi arah datang bola",
+                    "menyamping arah datang bola",
+                    "menyilang arah datang bola"
+                ],
+                answer: 0
+            },
+            {
+                q: "Posisi telapak tangan yang benar pada saat melakukan passing atas bola voli adalah ...",
+                options: [
+                    "telapak tangan dan jari membentuk seperti mangkuk",
+                    "telapak tangan dan jari dirapatkan",
+                    "telapak tangan dan jari dikepalkan",
+                    "telapak tangan dan jari disilangkan"
+                ],
+                answer: 0
+            },
+            {
+                q: "Pemain bertahan dalam permainan bola voli yang dapat bebas keluar masuk, akan tetapi tidak boleh melakukan smash disebut ...",
+                options: [
+                    "Defender",
+                    "Libero",
+                    "Spiker",
+                    "Tosser"
+                ],
+                answer: 1
+            },
+            {
+                q: "Satu tim akan bertanding dan akan melakukan taktik pola penyerangan, menggunakan pola berapakah supaya penyerangannya bisa maksimal ……..",
+                options: [
+                    "3 Sm – 1 Su – 2 S",
+                    "2 Sm – 2 Su – 1 S",
+                    "1 Sm – 3 Su – 2 S",
+                    "2 Sm – 1 Su – 1 S – 1 L"
+                ],
+                answer: 0
+            },
+            {
+                q: "Posisi salah satu kaki berada di depan dan di belakang, kedua tangan disatukan dan mengepal, dan perkenaan bola di antara pergelangan tangan sampai siku adalah pengertian dari ...",
+                options: [
+                    "Servis",
+                    "Smash",
+                    "Blocking",
+                    "Passing bawah"
+                ],
+                answer: 3
+            },
+            {
+                q: "Upaya membawa bola dengan cara memantulkan bola di tempat, memantulkan bola sambil berjalan dan memantulkan bola sambil berlari disebut . . . .",
+                options: [
+                    "menggiring bola",
+                    "melempar bola",
+                    "menangkap bola",
+                    "menembak bola ke keranjang"
+                ],
+                answer: 0
+            },
+            {
+                q: "Seorang pemain basket dinyatakan salah dalam melakukan dribble apabila ia melakukan dribble ...",
+                options: [
+                    "dengan berganti-ganti tangan",
+                    "menggunakan 2 tangan bersamaan",
+                    "bolanya terlalu rendah",
+                    "tanpa berjalan"
+                ],
+                answer: 1
+            },
+            {
+                q: "Arman adalah seorang playmaker dalam tim bola basketnya, apabila Arman ingin mengoper ke teman se-tim yang berposisi sebagai center, sebaiknya Arman menggunakan passing ....",
+                options: [
+                    "Chest pass",
+                    "Bounce pass",
+                    "Overhead pass",
+                    "Side pass"
+                ],
+                answer: 2
+            },
+            {
+                q: "Amin yang berposisi sebagai center dan berada di daerah three point. Apa yang sebaiknya dilakukan Amin jika dia dijaga oleh orang yang lebih pendek darinya?",
+                options: [
+                    "Shooting three point",
+                    "Passing ke teman yang lain",
+                    "Mendribble bola dan dilanjutkan dengan lay up",
+                    "Diam saja"
+                ],
+                answer: 0
+            },
+            {
+                q: "Cara memegang bet seperti berjabat tangan disebut ……………",
+                options: [
+                    "shakehand grip",
+                    "penholder grip",
+                    "cara Amerika",
+                    "cara Finlandia"
+                ],
+                answer: 0
+            },
+            {
+                q: "Di bawah ini adalah jenis pukulan dalam permainan tenis meja, kecuali ……………",
+                options: [
+                    "forehand block",
+                    "putaran samping",
+                    "forehand grip",
+                    "backhand block"
+                ],
+                answer: 2
+            },
+            {
+                q: "Di dalam permainan tenis meja terdapat kata “deuce”. Apa yang dimaksud dengan servis saat keadaan “deuce” adalah ........",
+                options: [
+                    "service yang tetap",
+                    "service yang dilakukan dengan bergantian setiap 1 poin",
+                    "service yang lurus tapi keras",
+                    "service asal masuk"
+                ],
+                answer: 1
+            },
+            {
+                q: "Seorang pelambung bertugas melambungkan bola ke arah pemukul dengan ayunan dari . . . .",
+                options: [
+                    "bawah dengan dua tangan",
+                    "bawah dengan satu tangan",
+                    "atas dengan dua tangan",
+                    "atas dengan satu tangan"
+                ],
+                answer: 1
+            },
+            {
+                q: "Tangkap bola dengan kedua tangan lalu genggam dengan jari dan setelah bola tertangkap, tarik ke arah dada dengan menekuk siku, merupakan cara menangkap bola . . . .",
+                options: [
+                    "samping",
+                    "melambung",
+                    "mendatar",
+                    "menggelundung"
+                ],
+                answer: 2
+            },
+            {
+                q: "Di bawah ini adalah teknik memukul bola dalam permainan kasti, kecuali …",
+                options: [
+                    "pukulan samping",
+                    "pukulan mendatar",
+                    "pukulan melambung jauh",
+                    "pukulan rendah"
+                ],
+                answer: 0
+            },
+            {
+                q: "Letakkan tangan lebih lebar sedikit dari lebar bahu, jari-jari dan ibu jari membentuk huruf V terbalik. Hal ini merupakan start jongkok aba-aba . . . .",
+                options: [
+                    "persiapan awal",
+                    "bersedia",
+                    "siap",
+                    "ya"
+                ],
+                answer: 1
+            },
+            {
+                q: "Cara memasuki garis finish lari jarak pendek adalah . . . .",
+                options: [
+                    "hentikan kecepatan saat finish",
+                    "melompat ke depan saat finish",
+                    "membusungkan dada ke depan",
+                    "tidak ada ketentuan"
+                ],
+                answer: 2
+            },
+            {
+                q: "Prinsip dasar pendaratan kaki yang benar saat lari jarak pendek adalah .....",
+                options: [
+                    "menggunakan ujung telapak kaki",
+                    "menggunakan tengah telapak kaki",
+                    "menggunakan tumit telapak kaki",
+                    "menggunakan pinggir telapak kaki"
+                ],
+                answer: 0
+            },
+            {
+                q: "Yang tidak termasuk dalam gaya dalam melakukan lompat jauh di bawah ini adalah ……",
+                options: [
+                    "Gaya berjalan di udara",
+                    "Gaya jongkok",
+                    "Gaya menggantung",
+                    "Gaya membelakangi"
+                ],
+                answer: 3
+            },
+            {
+                q: "Lukman melakukan lompatan yang ke-3 kalinya dalam penilaian lompat jauh di sekolah, pada saat menolak kaki Lukman kurang dari papan tolakan, maka tolakan Lukman dinyatakan …….",
+                options: [
+                    "Tidak sah",
+                    "Sah",
+                    "Diskualifikasi",
+                    "Diulang kembali"
+                ],
+                answer: 1
+            },
+            {
+                q: "Jenis latihan apa yang dominan yang diperlukan untuk lompat jauh …..",
+                options: [
+                    "Sirkuit training",
+                    "Lari zig – zag",
+                    "Push up",
+                    "Meloncat"
+                ],
+                answer: 3
+            },
+            {
+                q: "Gaya tolak peluru di mana awalan menyamping sudut lemparan dinamakan . . . .",
+                options: [
+                    "gaya Ortodok",
+                    "gaya O'Brien",
+                    "gaya Side arm",
+                    "gaya Butterfly"
+                ],
+                answer: 0
+            },
+            {
+                q: "Berikut ini adalah tahapan-tahapan tolak peluru, kecuali . . .",
+                options: [
+                    "cara memegang peluru",
+                    "sikap badan saat menolak peluru",
+                    "menjaga keseimbangan",
+                    "sikap badan setelah menolakkan peluru"
+                ],
+                answer: 2
+            },
+            {
+                q: "Badan condong ke depan, dagu diangkat, badan agak miring ke samping kiri, pandangan ke arah jatuhnya peluru. Hal ini merupakan tahapan gerakan tolakan peluru . . . .",
+                options: [
+                    "cara memegang peluru",
+                    "sikap badan saat menolak peluru",
+                    "cara menolakkan peluru",
+                    "sikap badan setelah menolakkan peluru"
+                ],
+                answer: 3
+            },
+            {
+                q: "Perbedaan antara jalan dengan lari terletak pada . . . .",
+                options: [
+                    "cara kaki menapak",
+                    "kecondongan badan",
+                    "panjang langkah",
+                    "memasuki garis finish"
+                ],
+                answer: 0
+            },
+            {
+                q: "Pada saat melakukan jalan cepat gerakan lengan harus seirama dengan . . . .",
+                options: [
+                    "langkah kaki",
+                    "panjang langkah",
+                    "kecondongan badan",
+                    "gerak ke depan"
+                ],
+                answer: 0
+            },
+            {
+                q: "Yang tidak diperbolehkan dalam melakukan gerakan jalan cepat adalah . . .",
+                options: [
+                    "langkah panjang",
+                    "langkah melayang",
+                    "langkah pendek",
+                    "langkah menyilang"
+                ],
+                answer: 1
+            },
+            {
+                q: "Bentuk–bentuk latihan senam lantai yang tidak perlu dilakukan adalah ...",
+                options: [
+                    "Roll depan",
+                    "Roll belakang",
+                    "Kayang",
+                    "Roll lenting"
+                ],
+                answer: 3
+            },
+            {
+                q: "Sikap kaki di atas, kepala di bawah dengan kekuatan tangan dan perut lurus ke atas dinamakan …",
+                options: [
+                    "Hand stand",
+                    "Kayang",
+                    "Roll depan-belakang",
+                    "Head stand"
+                ],
+                answer: 0
+            },
+            {
+                q: "Suatu gerakan ke samping dengan bertumpu atas kedua tangan dan kaki terbuka lebar merupakan ...",
+                options: [
+                    "Roll belakang",
+                    "Kayang",
+                    "Memutar",
+                    "Meroda"
+                ],
+                answer: 3
+            },
+            {
+                q: "Kemampuan untuk melakukan perpindahan tempat dari satu tempat ke tempat yang lainnya dalam waktu yang sesingkat-singkatnya dinamakan . . .",
+                options: [
+                    "daya tahan",
+                    "kecepatan",
+                    "kelenturan",
+                    "kelincahan"
+                ],
+                answer: 1
+            },
+            {
+                q: "Banyak sistem dan bentuk latihan untuk meningkatkan tingkat kesegaran jasmani, sistem yang tepat untuk melatih daya tahan otot adalah ...",
+                options: [
+                    "circuit training",
+                    "sprint",
+                    "warming up",
+                    "jogging"
+                ],
+                answer: 0
+            },
+            {
+                q: "Dalam permainan bola basket dibutuhkan kecepatan dan kelincahan, salah satu cara untuk melatih kecepatan dan kelincahan adalah ...",
+                options: [
+                    "lari cepat",
+                    "lari 2,4 km",
+                    "lari zig-zag",
+                    "lompat tali"
+                ],
+                answer: 2
+            },
+            {
+                q: "Berikut ini contoh makanan yang mengandung karbohidrat paling sedikit yaitu ....",
+                options: [
+                    "Gandum",
+                    "Nasi",
+                    "Jagung",
+                    "Buah-buahan"
+                ],
+                answer: 3
+            },
+            {
+                q: "Tindakan kamu bila melihat puntung rokok dibuang oleh perokok dalam keadaan menyala adalah …",
+                options: [
+                    "Diambil dan dimatikan",
+                    "Diambil dan dibuang di tempat sampah",
+                    "Diambil lalu diisap",
+                    "Dibiarkan saja"
+                ],
+                answer: 0
+            },
+            {
+                q: "Cara pemadaman api kelas A (benda padat seperti kayu, kertas, kain) adalah dengan cara …",
+                options: [
+                    "Menggunakan pasir",
+                    "Menggunakan karung basah",
+                    "Penyemprotan dengan air",
+                    "Penyemprotan dengan zat kimia"
+                ],
+                answer: 2
+            }
+        ];
+
+        // State Aplikasi
+        let studentInfo = { name: "", kelas: "" };
+        let userAnswers = new Array(quizData.length).fill(null);
+        let finalResultData = null;
+
+        // Fungsi Toast Notifikasi
+        function showToast(message, icon = "ℹ️") {
+            const toastBox = document.getElementById("toast-box");
+            document.getElementById("toast-message").textContent = message;
+            document.getElementById("toast-icon").textContent = icon;
+            
+            toastBox.classList.remove("translate-y-20", "opacity-0");
+            setTimeout(() => {
+                toastBox.classList.add("translate-y-20", "opacity-0");
+            }, 3000);
+        }
+
+        // Toggle Panduan Guru
+        function toggleTeacherGuide() {
+            const guide = document.getElementById("teacher-guide");
+            guide.classList.toggle("hidden");
+        }
+
+        // Salin Kode Apps Script
+        function copyAppsScript() {
+            const codeText = document.getElementById("apps-script-code").innerText;
+            const tempInput = document.createElement("textarea");
+            tempInput.value = codeText;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand("copy");
+            document.body.removeChild(tempInput);
+            showToast("Kode Apps Script berhasil disalin!", "✅");
+        }
+
+        // Mulai Kuis
+        function startQuiz(e) {
+            e.preventDefault();
+            studentInfo.name = document.getElementById("student-name").value.trim();
+            studentInfo.kelas = document.getElementById("student-class").value;
+
+            document.getElementById("display-name").textContent = studentInfo.name;
+            document.getElementById("display-class").textContent = `Kelas ${studentInfo.kelas}`;
+
+            document.getElementById("start-screen").classList.add("hidden");
+            document.getElementById("quiz-screen").classList.remove("hidden");
+            
+            renderQuestions();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        // Render Semua Soal ke Layar
+        function renderQuestions() {
+            const container = document.getElementById("questions-container");
+            const optionLabels = ["A", "B", "C", "D"];
+            
+            container.innerHTML = quizData.map((item, qIndex) => {
+                const optionsHtml = item.options.map((opt, optIndex) => `
+                    <label onclick="selectOption(${qIndex}, ${optIndex})" 
+                        id="label-${qIndex}-${optIndex}"
+                        class="option-card flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 cursor-pointer hover:bg-emerald-50/50 hover:border-emerald-300 transition">
+                        <input type="radio" name="question-${qIndex}" value="${optIndex}" class="sr-only">
+                        <span id="badge-${qIndex}-${optIndex}" class="flex-shrink-0 w-7 h-7 rounded-lg bg-slate-100 text-slate-600 font-bold text-xs flex items-center justify-center transition">
+                            ${optionLabels[optIndex]}
+                        </span>
+                        <span class="text-sm sm:text-base text-slate-700 leading-snug pt-0.5">${opt}</span>
+                    </label>
+                `).join("");
+
+                return `
+                    <div id="question-card-${qIndex}" class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 transition">
+                        <div class="flex items-start gap-3 mb-4">
+                            <span class="flex-shrink-0 bg-emerald-600 text-white font-bold text-xs px-2.5 py-1 rounded-lg mt-0.5">
+                                No. ${qIndex + 1}
+                            </span>
+                            <div class="text-sm sm:text-base font-semibold text-slate-800 leading-relaxed">
+                                ${item.q}
+                            </div>
+                        </div>
+                        <div class="space-y-2.5">
+                            ${optionsHtml}
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        // Pilih Jawaban
+        function selectOption(qIndex, optIndex) {
+            userAnswers[qIndex] = optIndex;
+            
+            // Update tampilan pilihan pada soal tersebut
+            for (let i = 0; i < 4; i++) {
+                const label = document.getElementById(`label-${qIndex}-${i}`);
+                const badge = document.getElementById(`badge-${qIndex}-${i}`);
+                
+                if (i === optIndex) {
+                    label.classList.add("bg-emerald-50", "border-emerald-500", "ring-1", "ring-emerald-500");
+                    label.classList.remove("border-slate-200");
+                    badge.classList.add("bg-emerald-600", "text-white");
+                    badge.classList.remove("bg-slate-100", "text-slate-600");
+                } else {
+                    label.classList.remove("bg-emerald-50", "border-emerald-500", "ring-1", "ring-emerald-500");
+                    label.classList.add("border-slate-200");
+                    badge.classList.remove("bg-emerald-600", "text-white");
+                    badge.classList.add("bg-slate-100", "text-slate-600");
+                }
+            }
+
+            // Hapus highlight merah jika sebelumnya belum terjawab
+            const card = document.getElementById(`question-card-${qIndex}`);
+            card.classList.remove("border-rose-400", "ring-2", "ring-rose-200");
+
+            // Update Progress Bar
+            const answeredTotal = userAnswers.filter(val => val !== null).length;
+            document.getElementById("answered-count").textContent = answeredTotal;
+            const percentage = (answeredTotal / quizData.length) * 100;
+            document.getElementById("progress-bar").style.width = `${percentage}%`;
+
+            if (answeredTotal === quizData.length) {
+                document.getElementById("unanswered-warning").classList.add("hidden");
+            }
+        }
+
+        // Validasi Sebelum Submit
+        function confirmSubmitQuiz() {
+            const firstUnanswered = userAnswers.findIndex(val => val === null);
+            
+            if (firstUnanswered !== -1) {
+                document.getElementById("unanswered-warning").classList.remove("hidden");
+                
+                // Tandai semua soal yang kosong
+                userAnswers.forEach((val, idx) => {
+                    if (val === null) {
+                        const card = document.getElementById(`question-card-${idx}`);
+                        card.classList.add("border-rose-400", "ring-2", "ring-rose-200");
+                    }
+                });
+
+                // Scroll ke soal kosong pertama
+                const targetCard = document.getElementById(`question-card-${firstUnanswered}`);
+                targetCard.scrollIntoView({ behavior: "smooth", block: "center" });
+                showToast(`Soal No. ${firstUnanswered + 1} belum dijawab!`, "⚠️");
+                return;
+            }
+
+            document.getElementById("confirm-modal").classList.remove("hidden");
+        }
+
+        function closeConfirmModal() {
+            document.getElementById("confirm-modal").classList.add("hidden");
+        }
+
+        // Hitung Nilai & Tampilkan Hasil
+        async function processQuizResult() {
+            closeConfirmModal();
+
+            let correct = 0;
+            quizData.forEach((item, idx) => {
+                if (userAnswers[idx] === item.answer) {
+                    correct++;
+                }
+            });
+
+            const wrong = quizData.length - correct;
+            // 40 soal * 2.5 = 100 poin
+            const score = correct * 2.5;
+
+            finalResultData = {
+                waktu: new Date().toLocaleString("id-ID"),
+                nama: studentInfo.name,
+                kelas: studentInfo.kelas,
+                benar: correct,
+                salah: wrong,
+                nilai: score
+            };
+
+            // Tampilkan layar hasil
+            document.getElementById("quiz-screen").classList.add("hidden");
+            document.getElementById("result-screen").classList.remove("hidden");
+
+            document.getElementById("result-student-info").textContent = 
+                `${studentInfo.name} • Kelas ${studentInfo.kelas}`;
+            document.getElementById("final-score").textContent = score;
+            document.getElementById("correct-count").textContent = `${correct} Soal`;
+            document.getElementById("wrong-count").textContent = `${wrong} Soal`;
+
+            renderReview();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+
+            // Kirim ke Google Sheets jika URL sudah diisi guru
+            const statusBox = document.getElementById("sync-status-box");
+            if (GOOGLE_SCRIPT_URL && GOOGLE_SCRIPT_URL.trim() !== "") {
+                statusBox.innerHTML = "⏳ Mengirim nilai ke rekap Excel guru...";
+                statusBox.className = "mt-4 inline-block px-4 py-2 rounded-xl text-xs font-semibold bg-amber-100 text-amber-800";
+                
+                try {
+                    await fetch(GOOGLE_SCRIPT_URL, {
+                        method: "POST",
+                        mode: "no-cors",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(finalResultData)
+                    });
+                    statusBox.innerHTML = "✅ Nilai berhasil terkirim otomatis ke Excel Guru!";
+                    statusBox.className = "mt-4 inline-block px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-100 text-emerald-800";
+                } catch (err) {
+                    statusBox.innerHTML = "⚠️ Gagal kirim otomatis. Silakan unduh file Excel (.CSV) di bawah.";
+                    statusBox.className = "mt-4 inline-block px-4 py-2 rounded-xl text-xs font-semibold bg-rose-100 text-rose-800";
+                }
+            } else {
+                statusBox.innerHTML = "ℹ️ Mode Mandiri: Silakan unduh file Excel (.CSV) atau salin laporan nilai.";
+            }
+        }
+
+        // Render Pembahasan Soal
+        function renderReview() {
+            const container = document.getElementById("review-container");
+            const optionLabels = ["A", "B", "C", "D"];
+
+            container.innerHTML = quizData.map((item, idx) => {
+                const userAns = userAnswers[idx];
+                const isCorrect = userAns === item.answer;
+                
+                return `
+                    <div class="p-4 rounded-xl border ${isCorrect ? 'border-emerald-200 bg-emerald-50/40' : 'border-rose-200 bg-rose-50/40'}">
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="font-bold text-xs px-2.5 py-0.5 rounded-md ${isCorrect ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}">
+                                Soal No. ${idx + 1} • ${isCorrect ? 'Benar (+2,5)' : 'Salah (0)'}
+                            </span>
+                        </div>
+                        <p class="text-sm font-medium text-slate-800 mb-2">${item.q}</p>
+                        <div class="text-xs space-y-1">
+                            <p class="${isCorrect ? 'text-emerald-700 font-semibold' : 'text-rose-700 font-semibold'}">
+                                Jawaban Kamu: ${optionLabels[userAns]}. ${item.options[userAns]}
+                            </p>
+                            ${!isCorrect ? `
+                                <p class="text-emerald-700 font-semibold">
+                                    Kunci Jawaban: ${optionLabels[item.answer]}. ${item.options[item.answer]}
+                                </p>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        // Unduh File CSV yang Langsung Terbuka Rapi di Microsoft Excel
+        function downloadExcelCSV() {
+            if (!finalResultData) return;
+            
+            // Gunakan pemisah titik koma (;) agar otomatis terpisah kolom di Excel regional Indonesia
+            const headers = ["Waktu Selesai", "Nama Siswa", "Kelas", "Jumlah Benar", "Jumlah Salah", "Total Nilai"];
+            const row = [
+                `"${finalResultData.waktu}"`,
+                `"${finalResultData.nama}"`,
+                `"${finalResultData.kelas}"`,
+                finalResultData.benar,
+                finalResultData.salah,
+                finalResultData.nilai
+            ];
+
+            const csvContent = "\uFEFF" + headers.join(";") + "\n" + row.join(";");
+            const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            
+            const link = document.createElement("a");
+            link.href = url;
+            const safeName = finalResultData.nama.replace(/[^a-z0-9]/gi, '_');
+            link.download = `Nilai_PJOK_${finalResultData.kelas}_${safeName}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            
+            showToast("File Excel (.CSV) berhasil diunduh!", "📥");
+        }
+
+        // Salin Teks Laporan Nilai
+        function copyResultText() {
+            if (!finalResultData) return;
+            const text = `HASIL KUIS PJOK KELAS 6\n` +
+                         `Nama : ${finalResultData.nama}\n` +
+                         `Kelas : ${finalResultData.kelas}\n` +
+                         `Benar : ${finalResultData.benar} / 40\n` +
+                         `Nilai : ${finalResultData.nilai}`;
+            
+            const tempInput = document.createElement("textarea");
+            tempInput.value = text;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand("copy");
+            document.body.removeChild(tempInput);
+            
+            showToast("Laporan nilai berhasil disalin!", "📋");
+        }
+    </script>
+</body>
+</html>
